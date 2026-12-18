@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Rotina Fit">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect width=%2264%22 height=%2264%22 rx=%2214%22 fill=%22%23081a15%22/%3E%3Cpath d=%22M14 22v20M20 18v28M44 18v28M50 22v20M20 32h24%22 stroke=%22%235ee39a%22 stroke-width=%225%22 stroke-linecap=%22round%22/%3E%3C/svg%3E">
-<meta name="claude:search" content="Aplicativo de rotina fitness em português com visual de painel analítico verde-escuro e menu lateral. Fichas de treino de academia com séries para marcar, cronômetro de descanso e meta semanal; painel de corrida no estilo Strava com volume mensal por tipo, distribuição de intensidade 80/20, carga de treino (condicionamento, fadiga e forma), previsão de provas, zonas de pace, mapa de calor anual e recordes. Cada exercício tem pontos de execução e vídeo do YouTube; a alimentação traz planos por objetivo (secar gordura, ganho de massa, recomposição, corrida, low carb) com metas e cardápio calculados. Inclui suplementos, hormônios, agenda com Google Agenda e backup dos dados.">
+<meta name="claude:search" content="Aplicativo de rotina fitness em português com visual de painel analítico verde-escuro e menu lateral. Fichas de treino de academia com séries para marcar, cronômetro de descanso e meta semanal; painel de corrida no estilo Strava com volume mensal por tipo, distribuição de intensidade 80/20, carga de treino (condicionamento, fadiga e forma), previsão de provas, zonas de pace, mapa de calor anual e recordes. Cada exercício tem pontos de execução e vídeo do YouTube; a alimentação traz planos por objetivo (secar gordura, ganho de massa, recomposição, corrida, low carb) com metas e cardápio calculados. Seção de fotos com o “tá pago” do dia, carrossel por mês, comparação antes e depois e imagens prontas para Stories e Feed do Instagram. Inclui suplementos, hormônios, agenda com Google Agenda e backup dos dados.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -189,6 +189,22 @@ input[type=file]{border:0;padding:0;min-height:auto}
 .svh .sp{flex:1}
 .svl{background:#fc4c02;color:#fff;font:700 13px/1 "Inter Tight",sans-serif;padding:7px 10px;border-radius:8px}
 .btn:disabled{opacity:.6;cursor:progress}
+.pago{display:flex;align-items:center;gap:12px 14px;flex-wrap:wrap;background:var(--pn);border:1px solid var(--line);border-radius:16px;padding:12px 16px;margin:0 0 18px}
+.pago.hot{border-color:var(--acc);background:linear-gradient(90deg,var(--accbg),var(--pn))}
+.pago b{font:700 18px "Inter Tight",sans-serif}
+.pago .sp{flex:1}
+.pago .ph{border:0;padding:0;background:var(--pn2);border-radius:12px;overflow:hidden;width:56px;height:56px;cursor:pointer;flex:none}
+.pago .ph img{width:100%;height:100%;object-fit:cover;display:block}
+.car{display:grid;grid-auto-flow:column;grid-auto-columns:min(62%,230px);gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px}
+.car figure{margin:0;scroll-snap-align:start}
+.car button{display:block;width:100%;padding:0;border:0;background:var(--pn2);border-radius:14px;overflow:hidden;cursor:pointer;aspect-ratio:3/4}
+.car img,.cmp img{width:100%;height:100%;object-fit:cover;display:block}
+.car figcaption{font-size:13px;color:var(--mut);margin-top:6px}
+.cmp{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:640px}
+.cmp figure{margin:0;position:relative;aspect-ratio:3/4;border-radius:14px;overflow:hidden;background:var(--pn2)}
+.cmp figcaption{position:absolute;left:8px;bottom:8px;background:rgba(4,20,14,.82);color:var(--ink);font-size:13px;font-weight:600;padding:4px 10px;border-radius:999px}
+.shprev{display:grid;place-items:center;background:#000;border-radius:12px;overflow:hidden}
+.shprev img{max-width:100%;max-height:62vh;object-fit:contain;display:block}
 /* timer dock */
 #dock{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);width:min(760px,calc(100% - 24px));background:var(--pn2);color:var(--ink);border:1px solid var(--line2);border-radius:18px;padding:8px 10px 8px 12px;display:flex;align-items:center;gap:10px;z-index:30;box-shadow:0 8px 24px rgba(0,0,0,.25)}
 #dock[hidden]{display:none}
@@ -381,6 +397,7 @@ dialog::backdrop{background:rgba(10,14,25,.55)}
 <dialog id="sup"><div class="dh"><h2>Suplemento</h2><button class="ib" data-a="dclose" aria-label="Fechar">×</button></div><div class="db"></div><div class="dfoot"></div></dialog>
 <dialog id="hp"><div class="dh"><h2>Protocolo hormonal</h2><button class="ib" data-a="dclose" aria-label="Fechar">×</button></div><div class="db"></div><div class="dfoot"></div></dialog>
 <dialog id="dz"><div class="dh"><h2>Registrar dose</h2><button class="ib" data-a="dclose" aria-label="Fechar">×</button></div><div class="db"></div><div class="dfoot"></div></dialog>
+<dialog id="shr"><div class="dh"><h2 id="shr-t">Tá pago</h2><button class="ib" data-a="dclose" aria-label="Fechar">×</button></div><div class="db"></div></dialog>
 <dialog id="vid"><div class="dh"><h2 id="vid-t">Como fazer</h2><button class="ib" data-a="dclose" aria-label="Fechar">×</button></div><div class="db"></div></dialog>
 <dialog id="img"><div class="dh"><h2>Foto do treino</h2><button class="ib" data-a="dclose" aria-label="Fechar">×</button></div><div class="db"></div></dialog>
 
@@ -548,8 +565,8 @@ function dPlan(gk,b){const G=DGOALS[gk],x=bioCalc(b);if(!G||!x)return null;
  return{tg:{k,p,c,g},menu,T:mTot(menu.flatMap(s=>s.it.map(i=>calcItem({...i})))),x}}
 
 /* ---------- estado e armazenamento ---------- */
-const COLS=['gym','runs','meals','supps','horm','doses','plans'];
-const S={cfg:{},gym:{},runs:{},meals:{},supps:{},horm:{},doses:{},plans:{}};
+const COLS=['gym','runs','meals','supps','horm','doses','plans','pics'];
+const S={cfg:{},gym:{},runs:{},meals:{},supps:{},horm:{},doses:{},plans:{},pics:{}};
 const C=()=>({...DEF,...S.cfg,tg:{...DEF.tg,...(S.cfg.tg||{})}});
 const U={tab:'treino',gd:today(),gm:today().slice(0,8)+'01',am:today().slice(0,8)+'01',ad:today(),md:today(),fcat:'all',lp:'all',lt:'all',lq:'',chart:'pace',sub:{a:'Arroz branco cozido',q:100,b:'Batata-doce cozida',base:'auto'},rf:null};
 let mode='loading',allLoaded=false,DB=null,BASE=null,ASSETS=null,DL=null,AC=null;
@@ -624,6 +641,7 @@ function rTreino(){
  <div class="bar" id="t-dia">${barbell(items)}<div class="stats">
   <div class="stat"><b>${exD}/${items.length}</b><span>exercícios feitos</span></div><div class="stat"><b>${sD}/${sT}</b><span>séries concluídas</span></div>
   <div class="stat"><b>${fMin(sm+cm)}</b><span>tempo total do dia</span></div><div class="stat"><b>${wc}/${goal}</b><span>treinos nesta semana</span></div></div></div>
+ ${pagoStrip(d,items,exD)}
  <div class="g2"><div class="col">
   <section class="card" style="--c:${cc.c};--oc:${cc.oc}">
    <div class="fh"><label class="fl">Ficha do dia<select id="g-plan" data-c="gplan">${opt('',g?'Treino livre (sem ficha)':'Escolha a ficha…',!sel)}${og('Minhas fichas',mine)}${Object.entries(CATS).map(([k,c])=>og('Modelo · '+c.n,TPL.filter(p=>p.cat===k))).join('')}</select></label>${day.plan?`<span class="pill">${esc(cc.n)}</span>`:''}</div>
@@ -997,8 +1015,8 @@ function rAgenda(){const cf=C(),evs=dayEvents(U.ad),rec=recurring();
  <section class="card"><h2>Preferências</h2><div class="fgrid"><label class="fl">Horário padrão do treino<input type="time" id="p-gt" data-c="gt" value="${esc(cf.gymTime)}"></label><div class="fl">Descanso automático ao marcar série<div class="seg"><button class="${cf.autoRest?'on':''}" data-a="autor">${cf.autoRest?'Ligado':'Desligado'}</button></div></div></div>
   <p class="small" style="margin-top:12px">${mode==='sync'?'Seus dados ficam salvos na sua conta e só você os vê.':'Seus dados ficam salvos só neste navegador.'}</p>
   <div class="acts" style="justify-content:flex-start"><button class="btn2 sm" data-a="exload">Carregar dados de exemplo</button>${COLS.some(c=>Object.values(S[c]).some(v=>v&&v.ex))?'<button class="btn3 sm" data-a="exdel">Remover dados de exemplo</button>':''}</div></section>
- <section class="card" id="a-bk"><h2>Backup dos dados</h2><p class="small">Baixe um arquivo com todos os seus registros para guardar ou para levar a outro endereço do app ou a outro aparelho. Lá, use Importar backup. Fotos salvas na conta não vão no arquivo.</p>
-  <div class="acts" style="justify-content:flex-start"><button class="btn" data-a="bkout">Exportar backup</button><label class="btn2 upl">Importar backup<input type="file" accept="application/json,.json" id="bk-in" data-c="bkin"></label></div></section></div></div>`}
+ <section class="card" id="a-bk"><h2>Backup dos dados</h2><p class="small">Baixe um arquivo com todos os seus registros para guardar ou para levar a outro endereço do app ou a outro aparelho. Lá, use Importar backup. "Exportar com fotos" leva também as fotos do tá pago (o arquivo fica maior).</p>
+  <div class="acts" style="justify-content:flex-start"><button class="btn" data-a="bkout">Exportar backup</button><button class="btn2" data-a="bkout" data-ph="1">Exportar com fotos</button><label class="btn2 upl">Importar backup<input type="file" accept="application/json,.json" id="bk-in" data-c="bkin"></label></div></section></div></div>`}
 
 /* ---------- dados de exemplo ---------- */
 function sample(){const t=today(),o={gym:{},runs:{},meals:{},supps:{},horm:{},doses:{},plans:{}};
@@ -1028,7 +1046,7 @@ async function bulk(o,remove){if(!remove)for(const c of COLS)for(const id of Obj
  toast(remove?'Exemplos removidos.':'Exemplos carregados. Remova quando quiser em Agenda › Preferências.')}
 
 /* ---------- desenho geral ---------- */
-const TABS={treino:rTreino,corrida:rCorrida,alimentacao:rAlim,suplementos:rSupp,hormonios:rHorm,agenda:rAgenda};
+const TABS={treino:rTreino,corrida:rCorrida,fotos:rFotos,alimentacao:rAlim,suplementos:rSupp,hormonios:rHorm,agenda:rAgenda};
 let dirty=false;
 function banner(){return (mode==='local'||allLoaded)&&isEmpty()?`<div class="banner"><span>Seu app ainda está vazio. Comece escolhendo uma ficha, ou carregue dados de exemplo para ver tudo funcionando.</span><button class="btn" data-a="exload">Carregar exemplo</button></div>`:''}
 function draw(){dirty=false;clearTimeout(drawT);const fid=document.activeElement?.id;
@@ -1039,6 +1057,7 @@ function draw(){dirty=false;clearTimeout(drawT);const fid=document.activeElement
  const m=$('#main');m.innerHTML=banner()+TABS[U.tab]();
  for(const tb of $$('table.stack',m)){const hs=[...tb.tHead.rows[0].cells].map(c=>c.textContent);for(const r of tb.tBodies[0].rows)[...r.cells].forEach((c,i)=>{c.dataset.l=hs[i]||''})}
  roRun.disconnect();if(U.tab==='corrida'){updPace();for(const id of['#r-svg','#r-mon','#r-load']){const s=$(id);if(s)roRun.observe(s)}drawRun();const hw=$('#r-hmw');if(hw)hw.scrollLeft=hw.scrollWidth}
+ hydrate(m);
  if(fid){const e=document.getElementById(fid);if(e&&m.contains(e))try{e.focus({preventScroll:true})}catch(x){}}}
 function soft(){const a=document.activeElement;if(a&&$('#main').contains(a)&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)){dirty=true;return}if($('dialog[open]')){dirty=true;return}draw()}
 document.addEventListener('focusout',()=>{if(dirty)setTimeout(()=>{if(dirty)soft()},50)});
@@ -1046,9 +1065,103 @@ document.addEventListener('close',()=>{if(dirty)setTimeout(soft,50)},true);
 function route(){const h=location.hash.slice(1);U.tab=TABS[h]?h:'treino';draw()}
 addEventListener('hashchange',()=>{menu(false);route();scrollTo(0,0)});
 
+/* ---------- fotos: tá pago, comparação e imagens para o Instagram ---------- */
+const IDB=(()=>{let p;const db=()=>p||(p=new Promise((ok,no)=>{const r=indexedDB.open('rotinafit',1);r.onupgradeneeded=()=>r.result.createObjectStore('pics');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}));
+ const tx=async(m,f)=>{const d=await db();return new Promise((ok,no)=>{const t=d.transaction('pics',m),q=f(t.objectStore('pics'));t.oncomplete=()=>ok(q&&q.result);t.onerror=()=>no(t.error)})};
+ return{put:(k,v)=>tx('readwrite',s=>s.put(v,k)),get:k=>tx('readonly',s=>s.get(k))}})();
+const PURL=new Map();
+const picSync=r=>!r?'':r.id?'/_blob/'+encodeURIComponent(r.id):(r.i&&PURL.get(r.i))||'';
+async function picURL(r){const s=picSync(r);if(s||!r||!r.i)return s;const b=await IDB.get(r.i).catch(()=>null);const u=b?URL.createObjectURL(b):'';if(u)PURL.set(r.i,u);return u}
+function hydrate(root){for(const im of $$('img[data-pk]',root||document)){if(im.getAttribute('src'))continue;const p=S.pics[im.dataset.pk];if(p)picURL(p.ref).then(u=>{if(u)im.src=u})}}
+const pimg=(id,alt)=>{const s=picSync(S.pics[id]?.ref);return `<img data-pk="${esc(id)}"${s?` src="${esc(s)}"`:''} alt="${esc(alt||'Foto')}">`};
+async function storeBlob(b){if(ASSETS){try{const r=await ASSETS.upload(b);if(r&&r.id)return{id:r.id}}catch(e){}}
+ const k='p'+uid();await IDB.put(k,b);PURL.set(k,URL.createObjectURL(b));try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}return{i:k}}
+async function savePic(file,date){const b=await shrink(file,1440,.85);if(!b)throw new Error('img');const ref=await storeBlob(b),id=uid();put('pics',id,{date,ref,t:Date.now()});return id}
+async function picsExport(){const o={};for(const[id,p]of Object.entries(S.pics)){try{const u=await picURL(p.ref);if(!u)continue;const bl=await (await fetch(u)).blob();o[id]=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(bl)})}catch(e){}}return o}
+const picsSorted=()=>list('pics').sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:(a.t||0)-(b.t||0));
+const firstPerDay=a=>{const s=new Set();return a.filter(p=>!s.has(p.date)&&s.add(p.date))};
+function dayStats(d){const g=S.gym[d],out=[];let title='';
+ if(trained(g)){title=g.plan?.name||'Treino do dia';const sd=sum(g.items||[],i=>fit(i.done,i.sets).filter(Boolean).length);if(sd)out.push(sd+' séries');const m=num(g.strMin)+cardioMin(g);if(m)out.push(fMin(m))}
+ const rs=(RUNBY[d]||[]).filter(r=>r.km>0&&r.sec>0);if(rs.length){const km=sum(rs,r=>r.km),sec=sum(rs,r=>r.sec);if(!title)title='Corrida';out.push(fx(km,1)+' km · '+fP(sec,km)+'/km')}
+ if(trained(g)){let n=0;for(let x=monday(d);x<=d;x=addD(x,1))if(trained(S.gym[x]))n++;out.push(n+'º treino da semana')}
+ return{title,chips:out}}
+if(typeof CanvasRenderingContext2D!=='undefined'&&!CanvasRenderingContext2D.prototype.roundRect)CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h,r){this.moveTo(x+r,y);this.arcTo(x+w,y,x+w,y+h,r);this.arcTo(x+w,y+h,x,y+h,r);this.arcTo(x,y+h,x,y,r);this.arcTo(x,y,x+w,y,r);this.closePath();return this};
+const FMT={story:[1080,1920],feed:[1080,1350]};
+const loadImg=src=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=src});
+async function canv(fmt){try{await Promise.all(['700 120px "Inter Tight"','600 36px Inter','500 36px Inter'].map(f=>document.fonts.load(f)))}catch(e){}
+ const[W,H]=FMT[fmt],c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.fillStyle='#081a15';x.fillRect(0,0,W,H);return[c,x,W,H]}
+function cover(x,img,dx,dy,w,h,r){x.save();if(r){x.beginPath();x.roundRect(dx,dy,w,h,r);x.clip()}const k=Math.max(w/img.naturalWidth,h/img.naturalHeight),sw=w/k,sh=h/k;x.drawImage(img,(img.naturalWidth-sw)/2,(img.naturalHeight-sh)/2,sw,sh,dx,dy,w,h);x.restore()}
+function chip(x,t,left,cy,px,bg,fg){x.font=`600 ${px}px Inter,sans-serif`;const w=x.measureText(t).width+px*1.3,h=px*1.9;x.fillStyle=bg;x.beginPath();x.roundRect(left,cy-h/2,w,h,h/2);x.fill();x.fillStyle=fg;x.textBaseline='middle';x.textAlign='left';x.fillText(t,left+px*.65,cy+1);x.textBaseline='alphabetic';return w}
+function brand(x){x.font='700 34px "Inter Tight",sans-serif';x.fillStyle='#5ee39a';x.textBaseline='top';x.textAlign='left';x.fillText('ROTINA FIT',64,64);x.textBaseline='alphabetic'}
+const cap=s=>s[0].toUpperCase()+s.slice(1);
+async function cardPago(id,fmt){const p=S.pics[id],[c,x,W,H]=await canv(fmt),img=await loadImg(await picURL(p.ref));cover(x,img,0,0,W,H);
+ let g=x.createLinearGradient(0,H*.42,0,H);g.addColorStop(0,'rgba(4,20,14,0)');g.addColorStop(.5,'rgba(4,20,14,.8)');g.addColorStop(1,'rgba(4,20,14,.96)');x.fillStyle=g;x.fillRect(0,H*.42,W,H*.58);
+ g=x.createLinearGradient(0,0,0,230);g.addColorStop(0,'rgba(4,20,14,.65)');g.addColorStop(1,'rgba(4,20,14,0)');x.fillStyle=g;x.fillRect(0,0,W,230);brand(x);
+ const st=dayStats(p.date),P=64,big=fmt==='story'?170:150;
+ x.font='600 34px Inter,sans-serif';const rows=[];let row=[],rw=0;for(const t of st.chips){const w=x.measureText(t).width+44+14;if(rw+w>W-2*P&&row.length){rows.push(row);row=[];rw=0}row.push(t);rw+=w}if(row.length)rows.push(row);
+ let y=H-(fmt==='story'?300:90)-rows.length*82-70-big;
+ x.fillStyle='#fff';x.font=`700 ${big}px "Inter Tight",sans-serif`;x.textAlign='left';x.fillText('TÁ PAGO',P,y+big*.82);
+ const tw=x.measureText('TÁ PAGO').width,r=big*.34,cx=P+tw+30+r,cy=y+big*.5;x.fillStyle='#5ee39a';x.beginPath();x.arc(cx,cy,r,0,7);x.fill();
+ x.strokeStyle='#04281a';x.lineWidth=r*.26;x.lineCap='round';x.lineJoin='round';x.beginPath();x.moveTo(cx-r*.45,cy+r*.02);x.lineTo(cx-r*.1,cy+r*.36);x.lineTo(cx+r*.48,cy-r*.32);x.stroke();
+ y+=big+56;x.fillStyle='#cfe5da';x.font='500 38px Inter,sans-serif';x.fillText(cap(fDL(p.date))+(st.title?' · '+st.title:''),P,y,W-2*P);y+=74;
+ for(const rr of rows){let lx=P;for(const t of rr)lx+=chip(x,t,lx,y,34,'rgba(94,227,154,.2)','#e6f2ec')+14;y+=82}
+ return c}
+async function cardCmp(a,b,fmt){const pa=S.pics[a],pb=S.pics[b],[c,x,W,H]=await canv(fmt),[ia,ib]=await Promise.all([pa,pb].map(async p=>loadImg(await picURL(p.ref))));
+ const P=48,st=fmt==='story',top=st?330:250,bot=st?250:64,gw=(W-2*P-24)/2,gh=H-top-bot,n=diffD(pa.date,pb.date);brand(x);
+ x.fillStyle='#fff';x.font=`700 ${st?100:84}px "Inter Tight",sans-serif`;x.fillText('MINHA EVOLUÇÃO',P,top-(st?96:80),W-2*P);
+ x.fillStyle='#8db0a2';x.font='500 40px Inter,sans-serif';x.fillText(n===1?'1 dia entre as fotos':n+' dias entre as fotos',P,top-34);
+ cover(x,ia,P,top,gw,gh,28);cover(x,ib,P+gw+24,top,gw,gh,28);
+ chip(x,'ANTES · '+fD(pa.date),P+20,top+gh-52,32,'rgba(4,20,14,.85)','#e6f2ec');chip(x,'DEPOIS · '+fD(pb.date),P+gw+44,top+gh-52,32,'#5ee39a','#04281a');
+ return c}
+async function cardMes(mk,fmt){const all=firstPerDay(picsSorted().filter(p=>p.date.startsWith(mk))),st=fmt==='story',max=st?12:9;
+ const sel=all.length<=max?all:Array.from({length:max},(_,i)=>all[Math.round(i*(all.length-1)/(max-1))]);
+ const[c,x,W,H]=await canv(fmt),imgs=await Promise.all(sel.map(async p=>loadImg(await picURL(p.ref)).catch(()=>null)));brand(x);
+ const[yy,mm]=mk.split('-').map(Number),P=48,top=st?330:250,bot=st?250:64,cols=sel.length<=1?1:sel.length<=4?2:3,g=14,rn=Math.max(1,Math.ceil(sel.length/cols)),cw0=(W-2*P-g*(cols-1))/cols,ch=Math.min(cw0*4/3,(H-top-bot-g*(rn-1))/rn),cw=ch*.75;
+ x.fillStyle='#fff';x.font=`700 ${st?100:84}px "Inter Tight",sans-serif`;x.fillText(cap(MES[mm-1])+' '+yy,P,top-(st?96:80),W-2*P);
+ x.fillStyle='#8db0a2';x.font='500 40px Inter,sans-serif';x.fillText(all.length===1?'1 dia de tá pago':all.length+' dias de tá pago',P,top-34);
+ const gw=cols*cw+(cols-1)*g,ox=P+(W-2*P-gw)/2,oy=top+Math.max(0,(H-top-bot-(rn*ch+(rn-1)*g))/2);imgs.forEach((im,i)=>{if(!im)return;const r=Math.floor(i/cols),k=i%cols,X=ox+k*(cw+g),Y=oy+r*(ch+g);cover(x,im,X,Y,cw,ch,20);chip(x,fD(sel[i].date),X+12,Y+ch-30,22,'rgba(4,20,14,.85)','#e6f2ec')});
+ return c}
+let SH={blob:null,url:'',name:''};
+const touch=()=>matchMedia('(pointer:coarse)').matches;
+function shrView(id){const p=S.pics[id];if(!p)return;const d=$('#shr');$('#shr-t').textContent='Tá pago · '+fD(p.date);
+ $('#shr .db').innerHTML=`<div class="shprev">${pimg(id,'Tá pago de '+fD(p.date))}</div><p class="small" style="margin:0">${esc(cap(fDL(p.date)))}</p>
+ <div class="acts" style="justify-content:flex-start;margin-top:0"><button class="btn" data-a="mk" data-k="pago" data-id="${id}" data-f="story">Imagem para Stories</button><button class="btn2" data-a="mk" data-k="pago" data-id="${id}" data-f="feed">Imagem para o Feed</button><span style="flex:1"></span><button class="btn3" data-a="pdel" data-id="${id}">Excluir foto</button></div>`;
+ hydrate(d);if(!d.open)d.showModal()}
+async function mkCard(k,fmt,a,b){toast('Gerando imagem…');
+ try{const c=k==='pago'?await cardPago(a,fmt):k==='cmp'?await cardCmp(a,b,fmt):await cardMes(a,fmt);const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.9));if(!blob)throw 0;
+  if(SH.url)URL.revokeObjectURL(SH.url);SH={blob,url:URL.createObjectURL(blob),name:`rotina-fit-${k==='pago'?'ta-pago':k==='cmp'?'evolucao':'mes'}-${fmt}-${today()}.jpg`};
+  let can=false;try{can=touch()&&!!navigator.canShare&&navigator.canShare({files:[new File([blob],SH.name,{type:'image/jpeg'})]})}catch(e){}
+  const dest=fmt==='story'?'Stories':'Feed';$('#shr-t').textContent='Imagem para '+(fmt==='story'?'os Stories':'o Feed');
+  $('#shr .db').innerHTML=`<div class="shprev"><img src="${SH.url}" alt="Prévia da imagem"></div><p class="small" style="margin:0">${can?`Toque em Compartilhar e escolha Instagram › ${dest}.`:`Baixe a imagem e publique pelo Instagram, no ${dest}.`}</p>
+  <div class="acts" style="margin-top:0">${can?'<button class="btn" data-a="shgo">Compartilhar</button>':''}<button class="${can?'btn2':'btn'}" data-a="shdl">Baixar imagem</button></div>`;
+  $('#toast').hidden=true;const d=$('#shr');if(!d.open)d.showModal()}
+ catch(e){toast('Não foi possível gerar a imagem.')}}
+function pagoStrip(d,items,exD){const ps=picsSorted().filter(p=>p.date===d),done=items.length&&exD===items.length;
+ if(ps.length){const p=ps.at(-1);return `<div class="pago"><button class="ph" data-a="pview" data-id="${p.id}" aria-label="Ver foto do tá pago">${pimg(p.id,'Tá pago')}</button><div><b>Tá pago ✓</b><p class="small" style="margin:0">Dia registrado com foto.</p></div><span class="sp"></span><button class="btn sm" data-a="mk" data-k="pago" data-id="${p.id}" data-f="story">Postar nos Stories</button><button class="btn2 sm" data-a="mk" data-k="pago" data-id="${p.id}" data-f="feed">Feed</button></div>`}
+ if(!done&&!trained(S.gym[d]))return '';
+ return `<div class="pago${done?' hot':''}"><div><b>${done?'Treino concluído! 🎉':'Bom treino!'}</b><p class="small" style="margin:0">${done?'Registre seu tá pago com uma foto e compartilhe.':'Quando terminar, registre seu tá pago com uma foto.'}</p></div><span class="sp"></span><label class="btn upl">📸 Tá pago<input type="file" accept="image/*" data-c="pago" data-d="${d}"></label></div>`}
+function rFotos(){const ps=picsSorted(),td=today(),mo=U.fm||td.slice(0,8)+'01',mk=mo.slice(0,7),mps=ps.filter(p=>p.date.startsWith(mk)),days=new Set(mps.map(p=>p.date)).size,[yy,mm]=mk.split('-').map(Number);
+ const cm=U.cm||'semana';let a=null,b=null,msg='Você precisa de pelo menos duas fotos.';
+ if(cm==='semana'){const m=monday(td),w=ps.filter(p=>p.date>=m&&p.date<=addD(m,6));a=w[0];b=w.at(-1);msg='Tire pelo menos duas fotos nesta semana para comparar.'}
+ else if(cm==='mes'){a=mps[0];b=mps.at(-1);msg='O mês do carrossel precisa de pelo menos duas fotos.'}
+ else if(cm==='inicio'){a=ps[0];b=ps.at(-1)}
+ else{a=S.pics[U.ca]?{...S.pics[U.ca],id:U.ca}:ps[0];b=S.pics[U.cb]?{...S.pics[U.cb],id:U.cb}:ps.at(-1)}
+ const ok=a&&b&&a.id!==b.id;
+ const sel=(id,v,c)=>`<select id="${id}" data-c="${c}">${ps.map(p=>opt(p.id,fD(p.date)+' · '+WDS[pd(p.date).getDay()],p.id===v)).join('')}</select>`;
+ return `<div class="thead"><div><h1>Fotos</h1><p class="sub">Seu tá pago de cada dia, a comparação da evolução e imagens prontas para o Instagram.</p></div><label class="btn upl">📸 Tá pago de hoje<input type="file" accept="image/*" data-c="pago" data-d="${td}"></label></div>
+ <section class="card" id="f-car" style="margin-bottom:14px"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px"><div class="seg" style="align-items:center"><button class="ib" data-a="fm" data-v="-1" aria-label="Mês anterior">‹</button><h2 style="margin:0 8px">${cap(MES[mm-1])} ${yy}</h2><button class="ib" data-a="fm" data-v="1" aria-label="Próximo mês">›</button></div><span class="small">${mps.length} foto${mps.length===1?'':'s'} · ${days} dia${days===1?'':'s'} de tá pago</span></div>
+ ${mps.length?`<div class="car">${mps.map(p=>`<figure><button data-a="pview" data-id="${p.id}" aria-label="Abrir foto de ${fD(p.date)}">${pimg(p.id,'Tá pago de '+fD(p.date))}</button><figcaption>${WDS[pd(p.date).getDay()]} · ${fD(p.date)}</figcaption></figure>`).join('')}</div>
+  <div class="acts" style="justify-content:flex-start"><button class="btn" data-a="mk" data-k="mes" data-id="${mk}" data-f="story">Montagem do mês · Stories</button><button class="btn2" data-a="mk" data-k="mes" data-id="${mk}" data-f="feed">Montagem do mês · Feed</button></div>`
+  :'<p class="empty">Nenhuma foto neste mês. Ao terminar o treino, toque em "Tá pago" e registre o dia.</p>'}</section>
+ <section class="card" id="f-cmp"><h2>Comparação</h2><div class="seg" style="margin:6px 0 12px">${[['semana','Esta semana'],['mes','Mês do carrossel'],['inicio','Desde o início'],['livre','Escolher fotos']].map(([k,n])=>`<button class="${cm===k?'on':''}" data-a="cmpm" data-v="${k}">${n}</button>`).join('')}</div>
+ ${cm==='livre'&&ps.length>1?`<div class="fgrid" style="margin-bottom:12px"><label class="fl">Antes${sel('cmp-a',a&&a.id,'cmpa')}</label><label class="fl">Depois${sel('cmp-b',b&&b.id,'cmpb')}</label></div>`:''}
+ ${ok?`<div class="cmp"><figure>${pimg(a.id,'Antes')}<figcaption>Antes · ${fD(a.date)}</figcaption></figure><figure>${pimg(b.id,'Depois')}<figcaption>Depois · ${fD(b.date)}</figcaption></figure></div><p class="small" style="margin-top:8px">${diffD(a.date,b.date)} dias entre as fotos.</p>
+  <div class="acts" style="justify-content:flex-start"><button class="btn" data-a="mk" data-k="cmp" data-id="${a.id}" data-b="${b.id}" data-f="story">Comparação · Stories</button><button class="btn2" data-a="mk" data-k="cmp" data-id="${a.id}" data-b="${b.id}" data-f="feed">Comparação · Feed</button></div>`
+  :`<p class="empty">${msg}</p>`}
+ <p class="small" style="margin-top:12px">Dica: tire as fotos no mesmo lugar, com a mesma luz e a mesma pose. A comparação fica muito mais fiel.</p></section>`}
 /* ---------- menu lateral ---------- */
-const ICO={gym:'<path d="M6 8v8M18 8v8M3 10v4M21 10v4M6 12h12"/>',run:'<circle cx="14" cy="4.5" r="1.8"/><path d="M8 21l3-5.5 3 2.5v4M6.5 12.5l2.5-4 4 1 2.5 3 3 .5M11 15.5l1.5-6"/>',food:'<path d="M7 3v8M4.5 3v5a2.5 2.5 0 0 0 5 0V3M7 11v10M17 21V3c-2.2 1.2-3.5 3.8-3.5 7v3H17"/>',pill:'<rect x="3.5" y="8.5" width="17" height="7" rx="3.5" transform="rotate(-45 12 12)"/><path d="M9.5 9.5l5 5"/>',drop:'<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>',cal:'<rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>'};
-const NAV=[['Treinos',[['treino','Treino','gym',[['t-dia','Treino do dia'],['t-fichas','Fichas'],['t-lib','Biblioteca de exercícios']]],['corrida','Corrida','run',[['r-geral','Visão geral'],['r-carga','Carga e previsões'],['r-form','Registrar corrida'],['r-rec','Melhores tempos'],['r-hist','Histórico']]]]],
+const ICO={cam:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',gym:'<path d="M6 8v8M18 8v8M3 10v4M21 10v4M6 12h12"/>',run:'<circle cx="14" cy="4.5" r="1.8"/><path d="M8 21l3-5.5 3 2.5v4M6.5 12.5l2.5-4 4 1 2.5 3 3 .5M11 15.5l1.5-6"/>',food:'<path d="M7 3v8M4.5 3v5a2.5 2.5 0 0 0 5 0V3M7 11v10M17 21V3c-2.2 1.2-3.5 3.8-3.5 7v3H17"/>',pill:'<rect x="3.5" y="8.5" width="17" height="7" rx="3.5" transform="rotate(-45 12 12)"/><path d="M9.5 9.5l5 5"/>',drop:'<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>',cal:'<rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>'};
+const NAV=[['Treinos',[['treino','Treino','gym',[['t-dia','Treino do dia'],['t-fichas','Fichas'],['t-lib','Biblioteca de exercícios']]],['corrida','Corrida','run',[['r-geral','Visão geral'],['r-carga','Carga e previsões'],['r-form','Registrar corrida'],['r-rec','Melhores tempos'],['r-hist','Histórico']]],['fotos','Fotos','cam',[['f-car','Fotos do mês'],['f-cmp','Comparação']]]]],
  ['Saúde',[['alimentacao','Alimentação','food',[['m-macro','Macros e adesão'],['m-meals','Refeições do dia'],['m-plano','Plano por objetivo'],['m-subs','Substituições']]],['suplementos','Suplementos','pill',[]],['hormonios','Hormônios','drop',[]]]],
  ['Planejamento',[['agenda','Agenda','cal',[]]]]];
 function rNav(){let cur='';$('#nav').innerHTML=NAV.map(([g,items])=>`<h6>${g}</h6>`+items.map(([k,n,ic,sub])=>{const on=U.tab===k;if(on)cur=n;return `<a href="#${k}"${on?' aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true">${ICO[ic]}</svg><span>${n}</span></a>`+(on&&sub.length?`<div class="subn">${sub.map(([id,l])=>`<button data-a="jump" data-v="${id}">${l}</button>`).join('')}</div>`:'')}).join('')).join('');$('#mt-t').textContent=cur}
@@ -1174,14 +1287,28 @@ A.svgo=()=>{const id=$('#sv-id').value.trim(),cs=$('#sv-cs').value.trim()||SV.cs
  SV.cid=id;SV.cs=cs;svSave();location.href=`https://www.strava.com/oauth/authorize?client_id=${id}&response_type=code&redirect_uri=${encodeURIComponent(svRedirect())}&approval_prompt=auto&scope=read,activity:read_all`};
 A.svsync=()=>svSync(false);
 A.svoff=async()=>{const a=SV.tok?.a;SV={};svSave();U.svOpen=false;draw();if(a)try{await fetch('https://www.strava.com/oauth/deauthorize',{method:'POST',body:new URLSearchParams({access_token:a})})}catch(e){}toast('Strava desconectado. As corridas já importadas continuam no app.')};
+// fotos
+CH.pago=async t=>{const f=t.files&&t.files[0],d=t.dataset.d||today();t.value='';if(!f)return;toast('Salvando foto…');
+ try{const id=await savePic(f,d);toast('Tá pago registrado! 💪','Compartilhar',()=>shrView(id))}catch(e){toast('Não foi possível salvar a foto.')}};
+A.pview=b=>shrView(b.dataset.id);
+A.pdel=b=>{$('#shr').close();delUndo('pics',b.dataset.id,'Foto')};
+A.mk=b=>mkCard(b.dataset.k,b.dataset.f,b.dataset.id,b.dataset.b);
+A.shgo=async()=>{try{await navigator.share({files:[new File([SH.blob],SH.name,{type:'image/jpeg'})]})}catch(e){if(e&&e.name!=='AbortError')A.shdl()}};
+A.shdl=async()=>{if(DL){try{await DL.save({filename:SH.name,data:SH.blob});toast('Imagem salva.');return}catch(e){if(e&&e.code==='declined')return}}
+ const a=document.createElement('a');a.href=SH.url;a.download=SH.name;document.body.append(a);a.click();a.remove();toast('Imagem baixada. Publique pelo Instagram.')};
+A.fm=b=>{U.fm=monAdd(U.fm||today().slice(0,8)+'01',+b.dataset.v);draw()};
+A.cmpm=b=>{U.cm=b.dataset.v;draw()};
+CH.cmpa=t=>{U.ca=t.value;draw()};
+CH.cmpb=t=>{U.cb=t.value;draw()};
 $('#vid').addEventListener('close',()=>{$('#vid .db').innerHTML=''});
 // backup
-A.bkout=async()=>{const o={app:'rotina-fit',v:1,at:new Date().toISOString(),cfg:S.cfg};for(const c of COLS)o[c]=S[c];const txt=JSON.stringify(o),fn='rotina-fit-backup-'+today()+'.json';
+A.bkout=async b=>{const ph=!!(b&&b.dataset&&b.dataset.ph),o={app:'rotina-fit',v:1,at:new Date().toISOString(),cfg:S.cfg};for(const c of COLS)o[c]=S[c];if(ph){toast('Preparando fotos…');o.photos=await picsExport()}const txt=JSON.stringify(o),fn='rotina-fit-backup-'+today()+(ph?'-com-fotos':'')+'.json';
  if(DL){try{await DL.save({filename:fn,data:txt});toast('Backup salvo.');return}catch(e){if(e?.code==='declined')return}}
  try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download=fn;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);toast('Backup baixado.')}catch(e){toast('Não foi possível baixar neste aparelho.')}};
 CH.bkin=async t=>{const f=t.files?.[0];t.value='';if(!f)return;let o;try{o=JSON.parse(await f.text())}catch(e){toast('Arquivo inválido.');return}
  if(o?.app!=='rotina-fit'){toast('Este arquivo não é um backup do Rotina Fit.');return}
  const n=sum(COLS,c=>Object.keys(o[c]||{}).length);toast('Importando backup…');
+ if(o.photos&&o.pics)for(const[id,du]of Object.entries(o.photos)){const v=o.pics[id];if(!v)continue;try{v.ref=await storeBlob(await (await fetch(du)).blob())}catch(e){}}
  if(o.cfg&&typeof o.cfg==='object'){S.cfg={...S.cfg,...o.cfg};persist('','',S.cfg)}
  for(const c of COLS)for(const[id,v]of Object.entries(o[c]||{}))if(v&&typeof v==='object'){S[c]={...S[c],[id]:v};if(DB){try{await ref(c,id).set(cl(v))}catch(e){toast('Falha ao importar ('+(e?.code||'erro')+').');draw();return}}}
  if(!DB)lsSave();draw();toast(n+' registros importados.')};
