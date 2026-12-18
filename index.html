@@ -205,6 +205,13 @@ input[type=file]{border:0;padding:0;min-height:auto}
 .cmp figcaption{position:absolute;left:8px;bottom:8px;background:rgba(4,20,14,.82);color:var(--ink);font-size:13px;font-weight:600;padding:4px 10px;border-radius:999px}
 .shprev{display:grid;place-items:center;background:#000;border-radius:12px;overflow:hidden}
 .shprev img{max-width:100%;max-height:62vh;object-fit:contain;display:block}
+.shprev.chk{background:repeating-conic-gradient(#2a3b35 0 25%,#1a2a24 0 50%) 0 0/24px 24px}
+.rpics{display:flex;gap:8px;flex-wrap:wrap}
+.rpics button,.rpadd{width:72px;height:96px;border-radius:10px;overflow:hidden;padding:0;border:2px solid transparent;background:var(--pn2);cursor:pointer}
+.rpics button.on{border-color:var(--acc)}
+.rpics img{width:100%;height:100%;object-fit:cover;display:block}
+.rpadd{display:grid;place-items:center;align-content:center;gap:2px;font-size:22px;border:1.5px dashed var(--line2);text-align:center}
+.rpadd span{font-size:11px;color:var(--mut);padding:0 4px}
 /* timer dock */
 #dock{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);width:min(760px,calc(100% - 24px));background:var(--pn2);color:var(--ink);border:1px solid var(--line2);border-radius:18px;padding:8px 10px 8px 12px;display:flex;align-items:center;gap:10px;z-index:30;box-shadow:0 8px 24px rgba(0,0,0,.25)}
 #dock[hidden]{display:none}
@@ -673,7 +680,7 @@ function libHTML(arr,act){if(!arr.length)return '<p class="empty">Nenhum exercí
  return `<div class="lparts">${PARTS.filter(([k])=>arr.some(e=>e.p===k)).map(([k,n])=>{const a=arr.filter(e=>e.p===k);return `<div class="lpart"><h3>${n}</h3><div class="lcols"><div><h4>Livres <small>halteres, barras e anilhas</small></h4>${li(a.filter(e=>e.t==='L'))}</div><div><h4>Máquinas <small>aparelhos e polias</small></h4>${li(a.filter(e=>e.t==='M'))}</div></div></div>`}).join('')}</div>`}
 
 /* ---------- corrida ---------- */
-const blankRun=()=>({id:null,date:today(),km:'',t:'',type:'Rodagem leve',rpe:'',hr:'',elev:'',hyd:'Água',hydMl:'',photo:null,note:''});
+const blankRun=()=>({id:null,date:today(),km:'',t:'',type:'Rodagem leve',rpe:'',hr:'',elev:'',kcal:'',hyd:'Água',hydMl:'',photo:null,note:''});
 const RPE0={'Regenerativo':3,'Rodagem leve':4,'Longão':5,'Progressivo':6,'Fartlek':7,'Tempo run':7,'Subida':8,'Intervalado (tiros)':8};
 const RPEL=['','muito leve','leve','leve','moderado','moderado','um pouco forte','forte','muito forte','quase máximo','máximo'];
 const rpeOf=r=>num(r.rpe)||RPE0[r.type]||5;
@@ -704,17 +711,17 @@ async function svToken(p){const r=await fetch('https://www.strava.com/oauth/toke
 async function svAccess(){if(!SV.tok)throw new Error('desconectado');if(SV.tok.exp<Date.now()/1000+120){try{await svToken({grant_type:'refresh_token',refresh_token:SV.tok.r})}catch(e){SV.tok=null;svSave();throw new Error('reconecte o Strava')}}return SV.tok.a}
 function svType(x,km){const w=+x.workout_type;return w===2?'Longão':w===3?'Intervalado (tiros)':w===1?'Tempo run':km>=16?'Longão':'Rodagem leve'}
 async function svSync(quiet){if(svBusy||!SV.tok)return;svBusy=true;later();let n=0;
- try{let tk=await svAccess(),max=SV.last||0;const after=SV.last?SV.last-3600:0;
+ try{let tk=await svAccess(),max=SV.last||0;const after=SV.last&&SV.pv?SV.last-3600:0;
   for(let page=1;page<=20;page++){const r=await fetch(`https://www.strava.com/api/v3/athlete/activities?per_page=100&page=${page}${after?'&after='+after:''}`,{headers:{Authorization:'Bearer '+tk}});
    if(r.status===401){SV.tok=null;svSave();throw new Error('autorização expirada: conecte de novo')}
    if(r.status===429)throw new Error('limite de consultas atingido, tente em 15 minutos');
    if(!r.ok)throw new Error('erro '+r.status);
    const a=await r.json();if(!Array.isArray(a)||!a.length)break;
    for(const x of a){const t=Date.parse(x.start_date)/1000;if(t>max)max=t;if(!/Run$/.test(x.sport_type||x.type||''))continue;
-    const id='st-'+x.id;if(S.runs[id])continue;const km=Math.round((x.distance||0)/10)/100,sec=x.moving_time||x.elapsed_time||0;if(!(km>0&&sec>0))continue;
-    put('runs',id,{date:String(x.start_date_local||x.start_date).slice(0,10),km,sec,type:svType(x,km),rpe:'',hr:Math.round(x.average_heartrate||0)||'',elev:Math.round(x.total_elevation_gain||0)||'',hyd:'Água',hydMl:0,note:x.name||'',photo:null,src:'strava'});n++}
+    const id='st-'+x.id,pl=(x.map&&x.map.summary_polyline)||'';if(S.runs[id]){if(pl&&!S.runs[id].poly)put('runs',id,{...S.runs[id],poly:pl});continue}const km=Math.round((x.distance||0)/10)/100,sec=x.moving_time||x.elapsed_time||0;if(!(km>0&&sec>0))continue;
+    put('runs',id,{date:String(x.start_date_local||x.start_date).slice(0,10),km,sec,type:svType(x,km),rpe:'',hr:Math.round(x.average_heartrate||0)||'',elev:Math.round(x.total_elevation_gain||0)||'',hyd:'Água',hydMl:0,note:x.name||'',photo:null,src:'strava',poly:pl});n++}
    if(a.length<100)break}
-  SV.last=max;SV.at=Date.now();svSave();
+  SV.last=max;SV.at=Date.now();SV.pv=1;svSave();
   if(n||!quiet)toast(n?`${n} corrida${n>1?'s':''} importada${n>1?'s':''} do Strava.`:'Nenhuma corrida nova no Strava.')}
  catch(e){if(!quiet||!SV.tok)toast('Strava: '+e.message)}
  finally{svBusy=false;later()}}
@@ -762,7 +769,7 @@ function rCorrida(){
  const src=photoSrc(f.photo);
  const kpi=(v,l,x,c)=>`<div class="kpi"><b${c?` style="color:${c}"`:""}>${v}</b><span>${l}</span>${x||''}</div>`;
  return `<div class="thead"><div><h1>Corrida</h1><p class="sub">Volume, carga de treino, previsões de prova e recordes.</p></div><button class="btn" data-a="jump" data-v="r-form">+ Registrar corrida</button></div>
- ${rStrava()}
+ ${rStrava()}${runStrip()}
  <div class="kpis" id="r-geral">${kpi(fx(kmM)+' km','em '+MES[new Date().getMonth()],`<small>${fx(kmP)} km no mês anterior</small>`)}${kpi(mr.length,'corridas no mês')}${kpi(fP(secM,kmM),'pace médio do mês (/km)')}
  ${kpi(fx(kmY,0)+' km','em '+yr+' · meta '+fx(goal,0),`<div class="meter" style="--c:var(--acc)"><i style="width:${Math.min(100,kmY/goal*100)}%"></i></div>`)}${kpi(stk,stk===1?'semana seguida com corrida':'semanas seguidas com corrida')}${kpi(few?'—':(cur.tsb>0.5?'+':'')+fx(cur.tsb,0),'forma · '+fl,'',fc)}</div>
  <div class="dash"><section class="card"><div class="chh"><h2>Volume mensal por tipo</h2><span class="small">km nos últimos 12 meses</span></div><div class="fig sm"><svg id="r-mon" role="img" aria-label="Quilômetros por mês, separados por tipo de treino"></svg></div><div class="leg">${RTG.map(g=>`<span><b style="background:${g.c}"></b>${g.g}</span>`).join('')}</div></section>
@@ -785,7 +792,7 @@ function rCorrida(){
   <div class="pace"><span>Pace</span><b id="rf-pace">—</b><small id="rf-spd"></small></div>
   <label class="fl w2">Esforço percebido<select id="rf-rpe" data-in="rf" data-k="rpe">${opt('','Automático pelo tipo de treino',!f.rpe)}${rng(1,10).map(v=>opt(v,v+' · '+RPEL[v],String(v)===String(f.rpe))).join('')}</select></label>
   <label class="fl">FC média (bpm, opcional)<input id="rf-hr" data-in="rf" data-k="hr" inputmode="numeric" value="${esc(f.hr)}" placeholder="150"></label>
-  <label class="fl">Ganho de elevação (m, opcional)<input id="rf-elev" data-in="rf" data-k="elev" inputmode="numeric" value="${esc(f.elev)}" placeholder="80"></label>
+  <label class="fl">Ganho de elevação (m, opcional)<input id="rf-elev" data-in="rf" data-k="elev" inputmode="numeric" value="${esc(f.elev)}" placeholder="80"></label><label class="fl">Calorias (kcal, opcional)<input id="rf-kcal" data-in="rf" data-k="kcal" inputmode="numeric" value="${esc(f.kcal||"")}" placeholder="650"></label>
   <label class="fl">Hidratação pós-treino<select id="rf-hyd" data-in="rf" data-k="hyd">${HYD.map(h=>opt(h,h,h===f.hyd)).join('')}</select></label>
   <label class="fl">Quantidade (mL)<input id="rf-hml" data-in="rf" data-k="hydMl" inputmode="numeric" value="${esc(f.hydMl)}" placeholder="500"></label>
   <label class="fl w2">Observações<input id="rf-note" data-in="rf" data-k="note" value="${esc(f.note)}" placeholder="Percurso, clima, como se sentiu"></label>
@@ -802,7 +809,7 @@ function rCorrida(){
  <div class="sec" id="r-rec"><div><h2>Melhores tempos</h2><p class="sub">Menor tempo em cada distância. Em corridas mais longas, o tempo é estimado pelo pace médio.</p></div></div>
  <div class="bibs">${DIST.map(([dk,l])=>{const b=bestFor(runs,dk);return `<div class="bib${b?'':' nb'}"><div class="bt"><i></i><i></i></div><span class="bd">${l}</span><b>${b?fT(b.t):'—'}</b><small>${b?`${fP(b.r.sec,b.r.km)} /km · ${fDY(b.r.date)}${b.r.km>dk*1.02?' · estimado em '+fx(b.r.km)+' km':''}`:'Ainda sem corrida nessa distância'}</small></div>`}).join('')}</div>
  <div class="sec" id="r-hist"><h2>Histórico</h2><span class="small">${runs.length} corrida${runs.length===1?'':'s'} · ${fx(sum(runs,r=>r.km),0)} km no total</span></div>
- ${runs.length?`<div class="scroll"><table class="stack"><thead><tr><th>Data</th><th>Tipo</th><th class="num">Km</th><th class="num">Tempo</th><th class="num">Pace</th><th class="num">Carga</th><th>Hidratação</th><th>Foto</th><th></th></tr></thead><tbody>${runs.map(r=>{const s=photoSrc(r.photo),ex=[r.rpe?'esforço '+r.rpe:'',r.hr?'FC '+r.hr:'',r.elev?'+'+r.elev+' m':'',r.note||''].filter(Boolean).join(' · ');return `<tr><td class="nw">${fDY(r.date)}</td><td><span class="dot" style="background:${rtColor(r.type)}"></span>${esc(r.type)}${ex?`<br><span class="small">${esc(ex)}</span>`:''}</td><td class="num">${fx(r.km,2)}</td><td class="num">${fT(r.sec)}</td><td class="num">${fP(r.sec,r.km)}</td><td class="num">${loadOf(r)}</td><td>${esc(r.hyd||'')}${r.hydMl?' · '+fx(r.hydMl,0)+' mL':''}</td><td>${s?`<img src="${esc(s)}" alt="Foto" data-a="rimg" data-id="${esc(r.id)}">`:''}</td><td class="nw"><button class="btn2 sm" data-a="redit" data-id="${esc(r.id)}">Editar</button> <button class="btn3 sm" data-a="rdel" data-id="${esc(r.id)}">Excluir</button></td></tr>`}).join('')}</tbody></table></div>`:'<p class="empty">Nenhuma corrida registrada ainda. Use o formulário acima.</p>'}`}
+ ${runs.length?`<div class="scroll"><table class="stack"><thead><tr><th>Data</th><th>Tipo</th><th class="num">Km</th><th class="num">Tempo</th><th class="num">Pace</th><th class="num">Carga</th><th>Hidratação</th><th>Foto</th><th></th></tr></thead><tbody>${runs.map(r=>{const s=photoSrc(r.photo),ex=[r.rpe?'esforço '+r.rpe:'',r.hr?'FC '+r.hr:'',r.elev?'+'+r.elev+' m':'',r.kcal?fx(r.kcal,0)+' kcal':'',r.note||''].filter(Boolean).join(' · ');return `<tr><td class="nw">${fDY(r.date)}</td><td><span class="dot" style="background:${rtColor(r.type)}"></span>${esc(r.type)}${ex?`<br><span class="small">${esc(ex)}</span>`:''}</td><td class="num">${fx(r.km,2)}</td><td class="num">${fT(r.sec)}</td><td class="num">${fP(r.sec,r.km)}</td><td class="num">${loadOf(r)}</td><td>${esc(r.hyd||'')}${r.hydMl?' · '+fx(r.hydMl,0)+' mL':''}</td><td>${s?`<img src="${esc(s)}" alt="Foto" data-a="rimg" data-id="${esc(r.id)}">`:''}</td><td class="nw"><button class="btn sm" data-a="rshare" data-id="${esc(r.id)}" aria-label="Compartilhar corrida">📸</button> <button class="btn2 sm" data-a="redit" data-id="${esc(r.id)}">Editar</button> <button class="btn3 sm" data-a="rdel" data-id="${esc(r.id)}">Excluir</button></td></tr>`}).join('')}</tbody></table></div>`:'<p class="empty">Nenhuma corrida registrada ainda. Use o formulário acima.</p>'}`}
 function updPace(){const f=U.rf;if(!f)return;const s=parseT(f.t),k=num(f.km),p=$('#rf-pace'),v=$('#rf-spd');if(!p)return;p.textContent=k>0&&s>0?fP(s,k)+' /km':'—';v.textContent=k>0&&s>0?fx(k/(s/3600))+' km/h · carga '+loadOf({rpe:f.rpe,type:f.type,sec:s}):''}
 const roRun=new ResizeObserver(()=>drawRun());
 function drawRun(){drawPace();drawMon();drawLoad()}
@@ -1121,19 +1128,61 @@ async function cardMes(mk,fmt){const all=firstPerDay(picsSorted().filter(p=>p.da
  x.fillStyle='#8db0a2';x.font='500 40px Inter,sans-serif';x.fillText(all.length===1?'1 dia de tá pago':all.length+' dias de tá pago',P,top-34);
  const gw=cols*cw+(cols-1)*g,ox=P+(W-2*P-gw)/2,oy=top+Math.max(0,(H-top-bot-(rn*ch+(rn-1)*g))/2);imgs.forEach((im,i)=>{if(!im)return;const r=Math.floor(i/cols),k=i%cols,X=ox+k*(cw+g),Y=oy+r*(ch+g);cover(x,im,X,Y,cw,ch,20);chip(x,fD(sel[i].date),X+12,Y+ch-30,22,'rgba(4,20,14,.85)','#e6f2ec')});
  return c}
+/* ---------- tá pago da corrida: card com foto, só dados e adesivo ---------- */
+function decPoly(s){const pts=[];let i=0,lat=0,lng=0;s=String(s||'');while(i<s.length){for(let k=0;k<2;k++){let b,sh=0,res=0;do{b=s.charCodeAt(i++)-63;res|=(b&31)<<sh;sh+=5}while(b>=32&&i<s.length);const d=res&1?~(res>>1):res>>1;if(k)lng+=d;else lat+=d}pts.push([lat/1e5,lng/1e5])}return pts}
+function drawRoute(x,poly,bx,by,bw,bh,lw){const p=decPoly(poly);if(p.length<2||bw<40||bh<40)return false;const k=Math.cos(p.reduce((a,q)=>a+q[0],0)/p.length*Math.PI/180);
+ const xs=p.map(q=>q[1]*k),ys=p.map(q=>-q[0]);let x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity;for(let i=0;i<p.length;i++){x0=Math.min(x0,xs[i]);x1=Math.max(x1,xs[i]);y0=Math.min(y0,ys[i]);y1=Math.max(y1,ys[i])}
+ const sc=Math.min(bw/((x1-x0)||1e-9),bh/((y1-y0)||1e-9)),ox=bx+(bw-(x1-x0)*sc)/2,oy=by+(bh-(y1-y0)*sc)/2,P=i=>[ox+(xs[i]-x0)*sc,oy+(ys[i]-y0)*sc];
+ x.save();x.lineJoin='round';x.lineCap='round';x.shadowColor='rgba(0,0,0,.5)';x.shadowBlur=lw*1.6;x.strokeStyle='#5ee39a';x.lineWidth=lw;x.beginPath();for(let i=0;i<p.length;i++){const[a,b]=P(i);i?x.lineTo(a,b):x.moveTo(a,b)}x.stroke();x.shadowBlur=0;
+ const[sx,sy]=P(0),[ex,ey]=P(p.length-1);x.fillStyle='#fff';x.beginPath();x.arc(sx,sy,lw*1.1,0,7);x.fill();x.fillStyle='#04281a';x.strokeStyle='#fff';x.lineWidth=lw*.55;x.beginPath();x.arc(ex,ey,lw*1.1,0,7);x.fill();x.stroke();x.restore();return true}
+function runStats(r){const w=num((C().bio||{}).w),kc=num(r.kcal)||(w?Math.round(w*r.km):0),a=[['Tempo',fT(r.sec)],['Pace',fP(r.sec,r.km)+' /km']];
+ if(r.elev)a.push(['Elevação',fx(r.elev,0)+' m']);if(kc)a.push(['Calorias',(num(r.kcal)?'':'≈ ')+fx(kc,0)+' kcal']);if(r.hr)a.push(['FC média',r.hr+' bpm']);return a}
+function pagoMark(x,X,base,size){x.fillStyle='#fff';x.font=`700 ${size}px "Inter Tight",sans-serif`;x.textAlign='left';x.textBaseline='alphabetic';x.fillText('TÁ PAGO',X,base);
+ const tw=x.measureText('TÁ PAGO').width,r=size*.34,cx=X+tw+size*.18+r,cy=base-size*.36;x.save();x.shadowBlur=0;x.fillStyle='#5ee39a';x.beginPath();x.arc(cx,cy,r,0,7);x.fill();
+ x.strokeStyle='#04281a';x.lineWidth=r*.26;x.lineCap='round';x.lineJoin='round';x.beginPath();x.moveTo(cx-r*.45,cy+r*.02);x.lineTo(cx-r*.1,cy+r*.36);x.lineTo(cx+r*.48,cy-r*.32);x.stroke();x.restore()}
+const runBlockH=(r,sz,big)=>{const n=runStats(r).length,cols=n===4?2:Math.min(3,n);return sz*.8+72+big*.9+40+Math.ceil(n/cols)*130};
+function runBlock(x,r,T,W,P,sz,big){const items=runStats(r),cols=items.length===4?2:Math.min(3,items.length);
+ const mb=T+sz*.8;pagoMark(x,P,mb,sz);const db=mb+72;x.fillStyle='#cfe5da';x.font='500 36px Inter,sans-serif';x.fillText(cap(fDL(r.date))+' · '+r.type,P,db,W-2*P);
+ const kb=db+big*.9,dist=num(r.km).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});x.fillStyle='#fff';x.font=`700 ${big}px "Inter Tight",sans-serif`;x.fillText(dist,P,kb);const dw=x.measureText(dist).width;x.fillStyle='#5ee39a';x.font=`700 ${Math.round(big*.36)}px "Inter Tight",sans-serif`;x.fillText('km',P+dw+16,kb);
+ const gt=kb+40,cw=(W-2*P)/cols;items.forEach(([l,v],i)=>{const cx=P+(i%cols)*cw,cy=gt+Math.floor(i/cols)*130;x.fillStyle='#cfe5da';x.font='600 28px Inter,sans-serif';x.fillText(l.toUpperCase(),cx,cy+30);x.fillStyle='#fff';x.font='700 54px "Inter Tight",sans-serif';x.fillText(v,cx,cy+92,cw-16)})}
+async function cardRun(id,pid,fmt){const r=S.runs[id],st=fmt==='story',ph=!!(pid&&S.pics[pid]),[c,x,W,H]=await canv(fmt),P=64,sz=st?96:80,big=st?210:170,bh=runBlockH(r,sz,big);
+ if(ph){const img=await loadImg(await picURL(S.pics[pid].ref));cover(x,img,0,0,W,H);let g=x.createLinearGradient(0,H*.35,0,H);g.addColorStop(0,'rgba(4,20,14,0)');g.addColorStop(.45,'rgba(4,20,14,.82)');g.addColorStop(1,'rgba(4,20,14,.97)');x.fillStyle=g;x.fillRect(0,H*.35,W,H*.65);g=x.createLinearGradient(0,0,0,260);g.addColorStop(0,'rgba(4,20,14,.65)');g.addColorStop(1,'rgba(4,20,14,0)');x.fillStyle=g;x.fillRect(0,0,W,260)}
+ else{const g=x.createLinearGradient(0,0,W,H);g.addColorStop(0,'#0f3a2d');g.addColorStop(1,'#04140f');x.fillStyle=g;x.fillRect(0,0,W,H)}
+ brand(x);const T=(!ph&&!r.poly)?(H-bh)/2:H-(st?300:80)-bh;
+ if(r.poly){if(ph)drawRoute(x,r.poly,W-P-240,56,240,240,8);else{const top=st?200:150;drawRoute(x,r.poly,P+20,top,W-2*P-40,T-60-top,14)}}
+ runBlock(x,r,T,W,P,sz,big);return c}
+async function cardStk(id){const r=S.runs[id],W=1080,P=40,sz=72,big=170,rh=r.poly?520:0,T=P+(rh?rh+40:0),H=Math.ceil(T+runBlockH(r,sz,big)+P);
+ try{await document.fonts.load('700 120px "Inter Tight"')}catch(e){}
+ const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');if(rh)drawRoute(x,r.poly,P,P,W-2*P,rh,12);
+ x.shadowColor='rgba(0,0,0,.6)';x.shadowBlur=14;runBlock(x,r,T,W,P,sz,big);return c}
+function shrRun(id){const r=S.runs[id];if(!r)return;U.rs=id;const ps=picsSorted().filter(p=>p.date===r.date);if(!ps.some(p=>p.id===U.rp))U.rp=ps.length?ps.at(-1).id:'';
+ $('#shr-t').textContent='Compartilhar corrida';
+ $('#shr .db').innerHTML=`<p style="margin:0"><b>${fx(r.km,2)} km</b> · ${fT(r.sec)} · ${fP(r.sec,r.km)}/km <span class="small">· ${esc(fDY(r.date))}${r.poly?' · com percurso':''}</span></p>
+ <div><h3 style="margin:4px 0 8px">Com foto</h3><div class="rpics">${ps.map(p=>`<button class="${p.id===U.rp?'on':''}" data-a="rpick" data-id="${p.id}" aria-pressed="${p.id===U.rp}" aria-label="Usar foto">${pimg(p.id,'Foto')}</button>`).join('')}<label class="rpadd upl">📸<span>${ps.length?'Outra foto':'Adicionar foto'}</span><input type="file" accept="image/*" data-c="rpup"></label></div>
+  ${U.rp?`<div class="acts" style="justify-content:flex-start;margin-top:10px"><button class="btn" data-a="mk" data-k="run" data-id="${id}" data-b="${U.rp}" data-f="story">Stories</button><button class="btn2" data-a="mk" data-k="run" data-id="${id}" data-b="${U.rp}" data-f="feed">Feed</button></div>`:''}</div>
+ <div><h3 style="margin:4px 0 8px">Só os dados${r.poly?' e o percurso':''}</h3><div class="acts" style="justify-content:flex-start;margin-top:0"><button class="btn2" data-a="mk" data-k="rund" data-id="${id}" data-f="story">Stories</button><button class="btn2" data-a="mk" data-k="rund" data-id="${id}" data-f="feed">Feed</button></div></div>
+ <div><h3 style="margin:4px 0 4px">Adesivo transparente</h3><p class="small" style="margin:0 0 8px">Os dados${r.poly?' e o percurso':''} sem fundo, para colocar por cima da sua foto ou vídeo nos Stories.</p><button class="btn2" data-a="mk" data-k="stk" data-id="${id}" data-f="sq">Gerar adesivo</button></div>
+ ${r.poly?'':'<p class="small" style="margin:0">Corridas importadas do Strava trazem o desenho do percurso.</p>'}`;
+ hydrate($('#shr'));const d=$('#shr');if(!d.open)d.showModal()}
+function runStrip(){const td=today(),rs=list('runs').filter(r=>r.km>0&&r.sec>0&&r.date>=addD(td,-1)).sort((a,b)=>a.date<b.date?1:-1);if(!rs.length)return '';const r=rs[0];
+ return `<div class="pago hot"><div><b>Corrida ${r.date===td?'de hoje':'de ontem'}: ${fx(r.km,2)} km · tá pago! 🏃</b><p class="small" style="margin:0">${fT(r.sec)} · ${fP(r.sec,r.km)}/km. Gere a imagem com foto, só com os dados ou como adesivo.</p></div><span class="sp"></span><button class="btn" data-a="rshare" data-id="${r.id}">📸 Compartilhar</button></div>`}
 let SH={blob:null,url:'',name:''};
 const touch=()=>matchMedia('(pointer:coarse)').matches;
 function shrView(id){const p=S.pics[id];if(!p)return;const d=$('#shr');$('#shr-t').textContent='Tá pago · '+fD(p.date);
  $('#shr .db').innerHTML=`<div class="shprev">${pimg(id,'Tá pago de '+fD(p.date))}</div><p class="small" style="margin:0">${esc(cap(fDL(p.date)))}</p>
  <div class="acts" style="justify-content:flex-start;margin-top:0"><button class="btn" data-a="mk" data-k="pago" data-id="${id}" data-f="story">Imagem para Stories</button><button class="btn2" data-a="mk" data-k="pago" data-id="${id}" data-f="feed">Imagem para o Feed</button><span style="flex:1"></span><button class="btn3" data-a="pdel" data-id="${id}">Excluir foto</button></div>`;
  hydrate(d);if(!d.open)d.showModal()}
-async function mkCard(k,fmt,a,b){toast('Gerando imagem…');
- try{const c=k==='pago'?await cardPago(a,fmt):k==='cmp'?await cardCmp(a,b,fmt):await cardMes(a,fmt);const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.9));if(!blob)throw 0;
-  if(SH.url)URL.revokeObjectURL(SH.url);SH={blob,url:URL.createObjectURL(blob),name:`rotina-fit-${k==='pago'?'ta-pago':k==='cmp'?'evolucao':'mes'}-${fmt}-${today()}.jpg`};
-  let can=false;try{can=touch()&&!!navigator.canShare&&navigator.canShare({files:[new File([blob],SH.name,{type:'image/jpeg'})]})}catch(e){}
-  const dest=fmt==='story'?'Stories':'Feed';$('#shr-t').textContent='Imagem para '+(fmt==='story'?'os Stories':'o Feed');
-  $('#shr .db').innerHTML=`<div class="shprev"><img src="${SH.url}" alt="Prévia da imagem"></div><p class="small" style="margin:0">${can?`Toque em Compartilhar e escolha Instagram › ${dest}.`:`Baixe a imagem e publique pelo Instagram, no ${dest}.`}</p>
-  <div class="acts" style="margin-top:0">${can?'<button class="btn" data-a="shgo">Compartilhar</button>':''}<button class="${can?'btn2':'btn'}" data-a="shdl">Baixar imagem</button></div>`;
+async function mkCard(k,fmt,a,b){toast('Gerando imagem…');const stk=k==='stk',type=stk?'image/png':'image/jpeg';
+ try{const c=k==='pago'?await cardPago(a,fmt):k==='cmp'?await cardCmp(a,b,fmt):k==='run'?await cardRun(a,b,fmt):k==='rund'?await cardRun(a,'',fmt):stk?await cardStk(a):await cardMes(a,fmt);
+  const blob=await new Promise(r=>c.toBlob(r,type,.9));if(!blob)throw 0;
+  const nm={pago:'ta-pago',cmp:'evolucao',mes:'mes',run:'corrida',rund:'corrida-dados',stk:'adesivo'}[k]||k;
+  if(SH.url)URL.revokeObjectURL(SH.url);SH={blob,url:URL.createObjectURL(blob),name:`rotina-fit-${nm}${stk?'':'-'+fmt}-${today()}.${stk?'png':'jpg'}`,back:/^(run|rund|stk)$/.test(k)?()=>shrRun(a):k==='pago'?()=>shrView(a):null};
+  let can=false;try{can=!stk&&touch()&&!!navigator.canShare&&navigator.canShare({files:[new File([blob],SH.name,{type})]})}catch(e){}
+  const cp=stk&&typeof ClipboardItem!=='undefined'&&!!(navigator.clipboard&&navigator.clipboard.write),dest=fmt==='story'?'Stories':'Feed';
+  $('#shr-t').textContent=stk?'Adesivo transparente':'Imagem para '+(fmt==='story'?'os Stories':'o Feed');
+  const tip=stk?'Crie o Story com a sua foto ou vídeo e coloque o adesivo por cima: no iPhone, copie e cole no Instagram; no Android, baixe e use o adesivo de foto do Instagram.':can?`Toque em Compartilhar e escolha Instagram › ${dest}.`:`Baixe a imagem e publique pelo Instagram, no ${dest}.`;
+  $('#shr .db').innerHTML=`<div class="shprev${stk?' chk':''}"><img src="${SH.url}" alt="Prévia da imagem"></div><p class="small" style="margin:0">${tip}</p>
+  <div class="acts" style="margin-top:0">${SH.back?'<button class="btn3" data-a="shback" style="color:var(--mut);margin-right:auto">‹ Voltar</button>':''}${cp?'<button class="btn" data-a="shcopy">Copiar adesivo</button>':''}${can?'<button class="btn" data-a="shgo">Compartilhar</button>':''}<button class="${can||cp?'btn2':'btn'}" data-a="shdl">Baixar ${stk?'adesivo':'imagem'}</button></div>`;
   $('#toast').hidden=true;const d=$('#shr');if(!d.open)d.showModal()}
  catch(e){toast('Não foi possível gerar a imagem.')}}
 function pagoStrip(d,items,exD){const ps=picsSorted().filter(p=>p.date===d),done=items.length&&exD===items.length;
@@ -1244,8 +1293,8 @@ CH.rfph=async t=>{const f=t.files&&t.files[0];if(!f)return;const st=$('#rf-phst'
 A.rfph0=()=>{U.rf.photo=null;draw()};
 A.rfcancel=()=>{U.rf=blankRun();draw()};
 A.rfsave=()=>{const f=U.rf,km=num(f.km),sec=parseT(f.t);if(!(km>0)){toast('Informe a distância em km.');$('#rf-km')?.focus();return}if(!(sec>0)){toast('Informe o tempo, por exemplo 28:30.');$('#rf-t')?.focus();return}
- const id=f.id||uid(),prev=f.id?S.runs[f.id]:null;put('runs',id,{date:f.date||today(),km,sec,type:f.type,rpe:Math.min(10,Math.round(num(f.rpe)))||'',hr:Math.round(num(f.hr))||'',elev:Math.round(num(f.elev))||'',hyd:f.hyd,hydMl:num(f.hydMl),note:f.note.trim(),photo:f.photo||null,...(prev&&prev.ex?{ex:true}:{})});U.rf=blankRun();toast(`Corrida salva: ${fx(km,2)} km a ${fP(sec,km)}/km.`)};
-A.redit=b=>{const r=S.runs[b.dataset.id];if(!r)return;U.rf={id:b.dataset.id,date:r.date,km:String(r.km).replace('.',','),t:fT(r.sec),type:r.type,rpe:r.rpe?String(r.rpe):'',hr:r.hr?String(r.hr):'',elev:r.elev?String(r.elev):'',hyd:r.hyd||'Água',hydMl:r.hydMl?String(r.hydMl):'',photo:r.photo||null,note:r.note||''};draw();$('#r-form')?.scrollIntoView({behavior:'smooth'})};
+ const id=f.id||uid(),prev=f.id?S.runs[f.id]:null;put('runs',id,{date:f.date||today(),km,sec,type:f.type,rpe:Math.min(10,Math.round(num(f.rpe)))||'',hr:Math.round(num(f.hr))||'',elev:Math.round(num(f.elev))||'',kcal:Math.round(num(f.kcal))||'',hyd:f.hyd,hydMl:num(f.hydMl),note:f.note.trim(),photo:f.photo||null,...(prev&&prev.ex?{ex:true}:{}),...(prev&&prev.poly?{poly:prev.poly}:{}),...(prev&&prev.src?{src:prev.src}:{})});U.rf=blankRun();toast(`Corrida salva: ${fx(km,2)} km a ${fP(sec,km)}/km.`,'Compartilhar',()=>shrRun(id))};
+A.redit=b=>{const r=S.runs[b.dataset.id];if(!r)return;U.rf={id:b.dataset.id,date:r.date,km:String(r.km).replace('.',','),t:fT(r.sec),type:r.type,rpe:r.rpe?String(r.rpe):'',hr:r.hr?String(r.hr):'',elev:r.elev?String(r.elev):'',kcal:r.kcal?String(r.kcal):'',hyd:r.hyd||'Água',hydMl:r.hydMl?String(r.hydMl):'',photo:r.photo||null,note:r.note||''};draw();$('#r-form')?.scrollIntoView({behavior:'smooth'})};
 A.rdel=b=>delUndo('runs',b.dataset.id,'Corrida');
 A.rimg=b=>{const r=S.runs[b.dataset.id];const s=photoSrc(r?.photo);if(!s)return;$('#img .db').innerHTML=`<img src="${esc(s)}" alt="Foto da corrida"><p class="small">${esc(fDY(r.date)+' · '+fx(r.km,2)+' km · '+r.type)}</p>`;$('#img').showModal()};
 // alimentação
@@ -1293,9 +1342,14 @@ CH.pago=async t=>{const f=t.files&&t.files[0],d=t.dataset.d||today();t.value='';
 A.pview=b=>shrView(b.dataset.id);
 A.pdel=b=>{$('#shr').close();delUndo('pics',b.dataset.id,'Foto')};
 A.mk=b=>mkCard(b.dataset.k,b.dataset.f,b.dataset.id,b.dataset.b);
-A.shgo=async()=>{try{await navigator.share({files:[new File([SH.blob],SH.name,{type:'image/jpeg'})]})}catch(e){if(e&&e.name!=='AbortError')A.shdl()}};
+A.shgo=async()=>{try{await navigator.share({files:[new File([SH.blob],SH.name,{type:SH.blob.type})]})}catch(e){if(e&&e.name!=='AbortError')A.shdl()}};
 A.shdl=async()=>{if(DL){try{await DL.save({filename:SH.name,data:SH.blob});toast('Imagem salva.');return}catch(e){if(e&&e.code==='declined')return}}
  const a=document.createElement('a');a.href=SH.url;a.download=SH.name;document.body.append(a);a.click();a.remove();toast('Imagem baixada. Publique pelo Instagram.')};
+A.rshare=b=>shrRun(b.dataset.id);
+A.rpick=b=>{U.rp=b.dataset.id;shrRun(U.rs)};
+CH.rpup=async t=>{const f=t.files&&t.files[0],r=S.runs[U.rs];t.value='';if(!f||!r)return;toast('Salvando foto…');try{U.rp=await savePic(f,r.date);$('#toast').hidden=true;shrRun(U.rs)}catch(e){toast('Não foi possível salvar a foto.')}};
+A.shback=()=>{if(SH.back)SH.back()};
+A.shcopy=async()=>{try{await navigator.clipboard.write([new ClipboardItem({[SH.blob.type]:SH.blob})]);toast('Adesivo copiado. No Instagram, crie o Story e cole.')}catch(e){toast('Não deu para copiar neste aparelho: use Baixar.')}};
 A.fm=b=>{U.fm=monAdd(U.fm||today().slice(0,8)+'01',+b.dataset.v);draw()};
 A.cmpm=b=>{U.cm=b.dataset.v;draw()};
 CH.cmpa=t=>{U.ca=t.value;draw()};
