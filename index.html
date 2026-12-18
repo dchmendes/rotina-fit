@@ -184,6 +184,11 @@ input[type=file]{border:0;padding:0;min-height:auto}
 .pmenu h4 small{font-weight:500;color:var(--mut)}
 .pmenu ul,.tips{margin:0;padding-left:18px;font-size:14px;display:grid;gap:3px}
 .bio{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
+.sv{margin-bottom:14px}
+.svh{display:flex;gap:12px 14px;align-items:center;flex-wrap:wrap}
+.svh .sp{flex:1}
+.svl{background:#fc4c02;color:#fff;font:700 13px/1 "Inter Tight",sans-serif;padding:7px 10px;border-radius:8px}
+.btn:disabled{opacity:.6;cursor:progress}
 /* timer dock */
 #dock{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);width:min(760px,calc(100% - 24px));background:var(--pn2);color:var(--ink);border:1px solid var(--line2);border-radius:18px;padding:8px 10px 8px 12px;display:flex;align-items:center;gap:10px;z-index:30;box-shadow:0 8px 24px rgba(0,0,0,.25)}
 #dock[hidden]{display:none}
@@ -670,6 +675,52 @@ const thrFrom=b=>b?3600/(b.r.km*Math.pow(3600/b.r.sec,1/1.06)):0;
 let RUNBY={};
 const photoSrc=p=>p&&p.id?'/_blob/'+encodeURIComponent(p.id):(p&&typeof p.url==='string'&&p.url.startsWith('data:image/')?p.url:'');
 function bestFor(runs,d){let b=null;for(const r of runs)if(r.km>=d*0.995&&r.sec>0){const t=r.sec/r.km*d;if(!b||t<b.t)b={t,r}}return b}
+/* ---------- Strava (credenciais e tokens só neste aparelho, fora do backup) ---------- */
+const SVK='rotinafit.strava';
+let SV=(()=>{try{return JSON.parse(localStorage.getItem(SVK)||'{}')||{}}catch(e){return {}}})(),svBusy=false;
+const svSave=()=>{try{localStorage.setItem(SVK,JSON.stringify(SV))}catch(e){}};
+const svRedirect=()=>location.origin+location.pathname;
+async function svToken(p){const r=await fetch('https://www.strava.com/oauth/token',{method:'POST',body:new URLSearchParams({client_id:SV.cid,client_secret:SV.cs,...p})});const j=await r.json().catch(()=>({}));
+ if(!r.ok)throw new Error(r.status===400||r.status===401?'chaves ou autorização inválidas':'erro '+r.status);
+ SV.tok={a:j.access_token,r:j.refresh_token,exp:j.expires_at};if(j.athlete)SV.ath=[j.athlete.firstname,j.athlete.lastname].filter(Boolean).join(' ');svSave()}
+async function svAccess(){if(!SV.tok)throw new Error('desconectado');if(SV.tok.exp<Date.now()/1000+120){try{await svToken({grant_type:'refresh_token',refresh_token:SV.tok.r})}catch(e){SV.tok=null;svSave();throw new Error('reconecte o Strava')}}return SV.tok.a}
+function svType(x,km){const w=+x.workout_type;return w===2?'Longão':w===3?'Intervalado (tiros)':w===1?'Tempo run':km>=16?'Longão':'Rodagem leve'}
+async function svSync(quiet){if(svBusy||!SV.tok)return;svBusy=true;later();let n=0;
+ try{let tk=await svAccess(),max=SV.last||0;const after=SV.last?SV.last-3600:0;
+  for(let page=1;page<=20;page++){const r=await fetch(`https://www.strava.com/api/v3/athlete/activities?per_page=100&page=${page}${after?'&after='+after:''}`,{headers:{Authorization:'Bearer '+tk}});
+   if(r.status===401){SV.tok=null;svSave();throw new Error('autorização expirada: conecte de novo')}
+   if(r.status===429)throw new Error('limite de consultas atingido, tente em 15 minutos');
+   if(!r.ok)throw new Error('erro '+r.status);
+   const a=await r.json();if(!Array.isArray(a)||!a.length)break;
+   for(const x of a){const t=Date.parse(x.start_date)/1000;if(t>max)max=t;if(!/Run$/.test(x.sport_type||x.type||''))continue;
+    const id='st-'+x.id;if(S.runs[id])continue;const km=Math.round((x.distance||0)/10)/100,sec=x.moving_time||x.elapsed_time||0;if(!(km>0&&sec>0))continue;
+    put('runs',id,{date:String(x.start_date_local||x.start_date).slice(0,10),km,sec,type:svType(x,km),rpe:'',hr:Math.round(x.average_heartrate||0)||'',elev:Math.round(x.total_elevation_gain||0)||'',hyd:'Água',hydMl:0,note:x.name||'',photo:null,src:'strava'});n++}
+   if(a.length<100)break}
+  SV.last=max;SV.at=Date.now();svSave();
+  if(n||!quiet)toast(n?`${n} corrida${n>1?'s':''} importada${n>1?'s':''} do Strava.`:'Nenhuma corrida nova no Strava.')}
+ catch(e){if(!quiet||!SV.tok)toast('Strava: '+e.message)}
+ finally{svBusy=false;later()}}
+async function svBoot(){const q=new URLSearchParams(location.search);
+ if(q.has('code')||q.has('error')){history.replaceState(null,'',location.pathname+'#corrida');route();
+  if(q.get('error')){toast('Conexão com o Strava cancelada.');return}
+  if(!/activity:read/.test(q.get('scope')||'')){toast('Na tela do Strava, deixe marcada a permissão de ver suas atividades.');return}
+  try{await svToken({code:q.get('code'),grant_type:'authorization_code'});toast('Strava conectado. Importando corridas…');await svSync(false)}catch(e){toast('Não foi possível conectar ao Strava: '+e.message)}
+  return}
+ if(SV.tok&&Date.now()-(SV.at||0)>30*60e3)svSync(true)}
+function rStrava(){const tag='<b class="svl">Strava</b>';
+ if(mode==='sync')return `<section class="card sv"><div class="svh">${tag}<p class="small" style="margin:0">A importação automática do Strava funciona no app pelo endereço do GitHub, fora do Claude.</p></div></section>`;
+ if(SV.tok){const n=list('runs').filter(r=>r.src==='strava').length;
+  return `<section class="card sv"><div class="svh">${tag}<div><b>Conectado${SV.ath?' como '+esc(SV.ath):''}</b><p class="small" style="margin:2px 0 0">${n} corrida${n===1?'':'s'} importada${n===1?'':'s'} · ${SV.at?'última sincronização '+new Date(SV.at).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}):'ainda não sincronizado'}</p></div><span class="sp"></span><button class="btn sm" data-a="svsync"${svBusy?' disabled':''}>${svBusy?'Sincronizando…':'Sincronizar agora'}</button><button class="btn3 sm" data-a="svoff">Desconectar</button></div>
+  <p class="small" style="margin:10px 0 0">Corridas novas entram sozinhas ao abrir o app. O tipo de treino vem estimado: ajuste no histórico se precisar e informe o esforço percebido.</p></section>`}
+ if(!U.svOpen)return `<section class="card sv"><div class="svh">${tag}<div><b>Importe suas corridas do Strava</b><p class="small" style="margin:2px 0 0">Distância, tempo, pace, frequência cardíaca e elevação entram sozinhos.</p></div><span class="sp"></span><button class="btn sm" data-a="svopen">Conectar</button></div></section>`;
+ const host=location.hostname;
+ return `<section class="card sv"><div class="svh">${tag}<b>Conectar ao Strava</b></div>
+ <ol class="cues" style="margin:12px 0">
+  <li>Entre em <a href="https://www.strava.com/settings/api" target="_blank" rel="noopener">strava.com/settings/api</a> e crie um aplicativo. Nome: <b>Rotina Fit</b>. Categoria: <b>Training</b>. Site: <b>${esc(svRedirect())}</b>. Se pedir um ícone, envie qualquer imagem.</li>
+  <li>Em <b>Authorization Callback Domain</b>, escreva <b>${esc(host)}</b>.</li>
+  <li>Copie o <b>Client ID</b> e o <b>Client Secret</b> da página e cole abaixo. Eles ficam guardados só neste aparelho e não entram no backup.</li></ol>
+ <div class="fgrid"><label class="fl">Client ID<input id="sv-id" inputmode="numeric" autocomplete="off" value="${esc(SV.cid||'')}"></label><label class="fl">Client Secret<input id="sv-cs" type="password" autocomplete="off" placeholder="${SV.cs?'já salvo neste aparelho':''}"></label></div>
+ <div class="acts"><button class="btn2" data-a="svcancel">Cancelar</button><button class="btn" data-a="svgo">Salvar e conectar</button></div></section>`}
 function rCorrida(){
  if(!U.rf)U.rf=blankRun();const f=U.rf,cf=C(),td=today();
  const runs=list('runs').filter(r=>r.km>0&&r.sec>0).sort((a,b)=>a.date<b.date?1:-1),mo=td.slice(0,7),mr=runs.filter(r=>r.date.startsWith(mo));
@@ -677,7 +728,7 @@ function rCorrida(){
  const kmM=sum(mr,r=>r.km),secM=sum(mr,r=>r.sec),lg=runs.reduce((m,r)=>Math.max(m,r.km),0);
  const yr=td.slice(0,4),kmY=sum(runs.filter(r=>r.date.startsWith(yr)),r=>r.km),goal=num(cf.runGoal)||1000,doy=diffD(yr+'-01-01',td)+1,diy=diffD(yr+'-01-01',(+yr+1)+'-01-01'),proj=kmY/doy*diy,wl=Math.max(1,(diy-doy)/7);
  let stk=0;{let w=monday(td);if(!runs.some(r=>r.date>=w))w=addD(w,-7);while(runs.some(r=>r.date>=w&&r.date<addD(w,7))){stk++;w=addD(w,-7)}}
- const ls=loadSeries(runs,90),cur=ls.at(-1),[fl,fc]=formLbl(cur.tsb),acwr=cur.ctl>1?cur.atl/cur.ctl:0;
+ const ls=loadSeries(runs,90),cur=ls.at(-1),few=!runs.length||runs.at(-1).date>addD(td,-28),[fl,fc]=few?['poucos dados (menos de 4 semanas)','var(--mut)']:formLbl(cur.tsb),acwr=cur.ctl>1?cur.atl/cur.ctl:0;
  const aw=!acwr?['sem histórico suficiente','var(--mut)']:acwr<.8?['abaixo do habitual','var(--blue)']:acwr<=1.3?['faixa segura','var(--grn)']:acwr<=1.5?['atenção ao aumento','var(--yel)']:['pico de carga, risco de lesão','var(--red)'];
  const b=predict(runs),thr=parseT(cf.thr)||thrFrom(b);
  const r90=runs.filter(r=>r.date>addD(td,-90)),gk=RTG.map((g,i)=>sum(r90.filter(r=>grpOf(r.type)===i),r=>r.km)),gt=sum(gk,x=>x);
@@ -693,14 +744,15 @@ function rCorrida(){
  const src=photoSrc(f.photo);
  const kpi=(v,l,x,c)=>`<div class="kpi"><b${c?` style="color:${c}"`:""}>${v}</b><span>${l}</span>${x||''}</div>`;
  return `<div class="thead"><div><h1>Corrida</h1><p class="sub">Volume, carga de treino, previsões de prova e recordes.</p></div><button class="btn" data-a="jump" data-v="r-form">+ Registrar corrida</button></div>
+ ${rStrava()}
  <div class="kpis" id="r-geral">${kpi(fx(kmM)+' km','em '+MES[new Date().getMonth()],`<small>${fx(kmP)} km no mês anterior</small>`)}${kpi(mr.length,'corridas no mês')}${kpi(fP(secM,kmM),'pace médio do mês (/km)')}
- ${kpi(fx(kmY,0)+' km','em '+yr+' · meta '+fx(goal,0),`<div class="meter" style="--c:var(--acc)"><i style="width:${Math.min(100,kmY/goal*100)}%"></i></div>`)}${kpi(stk,stk===1?'semana seguida com corrida':'semanas seguidas com corrida')}${kpi((cur.tsb>0.5?'+':'')+fx(cur.tsb,0),'forma · '+fl,'',fc)}</div>
+ ${kpi(fx(kmY,0)+' km','em '+yr+' · meta '+fx(goal,0),`<div class="meter" style="--c:var(--acc)"><i style="width:${Math.min(100,kmY/goal*100)}%"></i></div>`)}${kpi(stk,stk===1?'semana seguida com corrida':'semanas seguidas com corrida')}${kpi(few?'—':(cur.tsb>0.5?'+':'')+fx(cur.tsb,0),'forma · '+fl,'',fc)}</div>
  <div class="dash"><section class="card"><div class="chh"><h2>Volume mensal por tipo</h2><span class="small">km nos últimos 12 meses</span></div><div class="fig sm"><svg id="r-mon" role="img" aria-label="Quilômetros por mês, separados por tipo de treino"></svg></div><div class="leg">${RTG.map(g=>`<span><b style="background:${g.c}"></b>${g.g}</span>`).join('')}</div></section>
  <section class="card"><h2>Distribuição da intensidade</h2><div class="donut"><svg viewBox="0 0 160 160" role="img" aria-label="${fx(easy*100,0)}% do volume em ritmo leve"><circle cx="80" cy="80" r="60" fill="none" stroke="var(--pn2)" stroke-width="22"/>${seg}<text x="80" y="82" text-anchor="middle" style="font:700 30px 'Inter Tight',sans-serif;fill:var(--ink)">${fx(easy*100,0)}%</text><text x="80" y="102" text-anchor="middle" style="font:13px Inter,sans-serif;fill:var(--mut)">leve</text></svg>
   <div class="dl">${RTG.map((g,i)=>{const p=gt?gk[i]/gt*100:0;return `<div><p><span><span class="dot" style="background:${g.c}"></span>${g.g}</span><b class="nw">${fx(p,0)}% · ${fx(gk[i],0)} km</b></p><div class="meter" style="--c:${g.c}"><i style="width:${p}%"></i></div></div>`}).join('')}</div></div>
   <p class="small" style="margin-top:14px">Últimos 90 dias. ${!gt?'Sem corridas no período.':easy>=.75?'Boa base: a maior parte do volume é leve, perto do modelo 80/20.':'Mais de 25% do volume está em ritmo forte. O modelo 80/20 sugere mais rodagens leves.'}</p></section></div>
  <div class="dash" id="r-carga"><section class="card"><div class="chh"><h2>Carga de treino</h2><span class="small">últimos 90 dias</span></div>
-  <div class="figs"><div><b style="color:var(--acc)">${fx(cur.ctl,0)}</b><span>condicionamento (42 dias)</span></div><div><b style="color:var(--yel)">${fx(cur.atl,0)}</b><span>fadiga (7 dias)</span></div><div><b style="color:${fc}">${cur.tsb>0.5?'+':''}${fx(cur.tsb,0)}</b><span>forma · ${fl}</span></div></div>
+  <div class="figs"><div><b style="color:var(--acc)">${fx(cur.ctl,0)}</b><span>condicionamento (42 dias)</span></div><div><b style="color:var(--yel)">${fx(cur.atl,0)}</b><span>fadiga (7 dias)</span></div><div><b style="color:${fc}">${few?'—':(cur.tsb>0.5?'+':'')+fx(cur.tsb,0)}</b><span>forma · ${fl}</span></div></div>
   <div class="fig sm"><svg id="r-load" role="img" aria-label="Curvas de condicionamento e fadiga"></svg></div>
   <div class="leg"><span><b style="background:var(--acc)"></b>Condicionamento</span><span><b style="background:var(--yel)"></b>Fadiga</span><span><b style="background:var(--line2)"></b>Carga do dia</span></div>
   <p class="small" style="margin-top:10px">Carga = esforço percebido (1 a 10) × minutos. Sem esforço informado, vale um valor típico do tipo de treino. Fadiga ÷ condicionamento: <b style="color:${aw[1]}">${acwr?fx(acwr,2):'—'}, ${aw[0]}</b> (seguro entre 0,8 e 1,3).</p></section>
@@ -1116,6 +1168,12 @@ function rVid(){const e=EXI[V]||{n:V},vid=(C().vids||{})[V],yt='https://www.yout
 A.vid=b=>{V=b.dataset.x;rVid();const d=$('#vid');if(!d.open)d.showModal()};
 CH.vidurl=t=>{const id=ytId(t.value);if(!id){toast('Link do YouTube não reconhecido.');return}setCfg({vids:{...(C().vids||{}),[V]:id}});rVid();toast('Vídeo fixado neste exercício.')};
 A.vidrm=()=>{const v={...(C().vids||{})};delete v[V];setCfg({vids:v});rVid()};
+A.svopen=()=>{U.svOpen=true;draw()};
+A.svcancel=()=>{U.svOpen=false;draw()};
+A.svgo=()=>{const id=$('#sv-id').value.trim(),cs=$('#sv-cs').value.trim()||SV.cs||'';if(!/^\d+$/.test(id)){toast('O Client ID tem só números.');return}if(cs.length<20){toast('Cole o Client Secret completo.');return}
+ SV.cid=id;SV.cs=cs;svSave();location.href=`https://www.strava.com/oauth/authorize?client_id=${id}&response_type=code&redirect_uri=${encodeURIComponent(svRedirect())}&approval_prompt=auto&scope=read,activity:read_all`};
+A.svsync=()=>svSync(false);
+A.svoff=async()=>{const a=SV.tok?.a;SV={};svSave();U.svOpen=false;draw();if(a)try{await fetch('https://www.strava.com/oauth/deauthorize',{method:'POST',body:new URLSearchParams({access_token:a})})}catch(e){}toast('Strava desconectado. As corridas já importadas continuam no app.')};
 $('#vid').addEventListener('close',()=>{$('#vid .db').innerHTML=''});
 // backup
 A.bkout=async()=>{const o={app:'rotina-fit',v:1,at:new Date().toISOString(),cfg:S.cfg};for(const c of COLS)o[c]=S[c];const txt=JSON.stringify(o),fn='rotina-fit-backup-'+today()+'.json';
@@ -1163,7 +1221,7 @@ for(const d of $$('dialog'))d.addEventListener('click',e=>{if(e.target===d)d.clo
 
 /* ---------- inicialização ---------- */
 async function boot(){lsLoad();route();setSt();
- const c=window.claude;if(!c||!c.use){mode='local';setSt();draw();return}
+ const c=window.claude;if(!c||!c.use){mode='local';setSt();draw();svBoot();return}
  const fb=setTimeout(()=>{if(mode==='loading'){mode='local';setSt();draw()}},15000);
  c.use('assets').then(a=>{ASSETS=a},()=>{});c.use('downloads').then(d=>{DL=d;if(U.tab==='agenda')soft()},()=>{});
  try{const[db,u]=await Promise.all([c.use('db'),c.use('user')]);const id=u?await u.id():null;clearTimeout(fb);
